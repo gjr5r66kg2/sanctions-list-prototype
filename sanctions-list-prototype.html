@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>制裁名单库</title>
+  <style>
+    :root {
+      --bg: #f5f7fb; --surface: #fff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+      --blue: #1d4ed8; --blue-soft: #eff6ff; --green: #15803d; --green-soft: #ecfdf5;
+      --red: #b91c1c; --red-soft: #fef2f2; --shadow: 0 18px 40px rgba(15, 23, 42, .12);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+    .app { max-width: 1560px; margin: 0 auto; padding: 22px 26px 40px; }
+    .topbar { margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 800; }
+    .brand h1 { margin: 0; font-size: 21px; }
+    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .toolbar { padding: 16px; margin-bottom: 14px; }
+    label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+    input, select, textarea { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); }
+    textarea { height: 76px; padding: 8px 10px; resize: vertical; }
+    .name-search textarea { min-height: 118px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.65; resize: vertical; }
+    .filter-row { display: grid; grid-template-columns: minmax(220px, 360px) auto; gap: 10px; margin-top: 12px; align-items: end; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); white-space: nowrap; }
+    .btn:hover { background: #f8fafc; }
+    .btn.primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .btn.primary:hover { background: #1e40af; }
+    .btn.ghost { border-color: transparent; background: transparent; color: var(--blue); }
+    .btn.ghost:hover { background: var(--blue-soft); }
+    .hint { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+    .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #fff; }
+    .table-actions, .status-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .status-tabs { gap: 0; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .status-tab { min-width: 78px; min-height: 36px; padding: 0 14px; border: 0; border-right: 1px solid #cbd5e1; background: #fff; color: var(--muted); }
+    .status-tab:last-child { border-right: 0; }
+    .status-tab:hover { background: #f8fafc; color: var(--ink); }
+    .status-tab.active { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+    .panel-header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+    .panel-header h2 { margin: 0; font-size: 16px; }
+    .panel-header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .table-wrap { overflow: auto; max-height: calc(100vh - 318px); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { position: sticky; top: 0; z-index: 1; background: #f8fafc; color: #475569; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    tbody tr:hover { background: #fafcff; }
+    tbody tr.selected { background: var(--blue-soft); }
+    td.name-cell { min-width: 320px; }
+    td.name-cell .name { font-weight: 650; }
+    td.name-cell .meta { margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .b-green { color: var(--green); background: var(--green-soft); }
+    .b-red { color: var(--red); background: var(--red-soft); }
+    .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+    .row-actions .btn { min-height: 30px; padding: 0 9px; }
+    .empty { min-height: 280px; display: grid; place-items: center; color: var(--muted); text-align: center; }
+    .pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--muted); }
+    .pager { display: flex; gap: 6px; }
+    .pager .btn { min-width: 70px; }
+    .pager .btn[disabled] { opacity: .4; cursor: not-allowed; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .42); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(920px, 100%); max-height: min(88vh, 920px); display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }
+    .modal-header h2 { margin: 0; font-size: 18px; }
+    .modal-header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .modal-body { flex: 1; min-height: 0; overflow: auto; padding-bottom: 16px; }
+    .modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 16px; border-top: 1px solid var(--line); background: #f8fafc; }
+    .modal-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .icon-btn { width: 34px; height: 34px; border: 0; border-radius: 8px; background: #f1f5f9; color: var(--muted); font-size: 18px; }
+    .detail-section { padding: 15px 16px; border-bottom: 1px solid var(--line); }
+    .detail-section:last-child { border-bottom: 0; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .section-title h3 { margin: 0; font-size: 14px; }
+    .field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .field span { display: block; color: var(--muted); font-size: 12px; }
+    .field strong { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+    .field a { color: var(--blue); overflow-wrap: anywhere; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+    .chip { padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: #f8fafc; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 16px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .section-divider { padding: 12px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #f8fafc; color: #334155; font-size: 13px; font-weight: 700; }
+    .group-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .group-option { display: flex; align-items: center; gap: 8px; min-height: 38px; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: 13px; }
+    .group-option input { width: 15px; height: 15px; }
+    .detail-row { display: grid; grid-template-columns: minmax(160px, 230px) minmax(0, 1fr) auto; gap: 10px; padding: 0 16px; margin-bottom: 10px; }
+    .detail-row:first-of-type { padding-top: 16px; }
+    .detail-row .btn { align-self: end; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 30; padding: 12px 16px; border-left: 4px solid var(--green); border-radius: 8px; background: #fff; box-shadow: var(--shadow); opacity: 0; transform: translateY(12px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    @media (max-width: 900px) {
+      .filter-row, .field-grid, .form-grid, .group-options { grid-template-columns: 1fr; }
+      .detail-row { grid-template-columns: 1fr; }
+      .list-toolbar { align-items: flex-start; flex-direction: column; }
+      .table-wrap { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">CS</div>
+      <div>
+        <h1>制裁名单库</h1>
+    <p>OFAC / EU / UK / UN XML · <span id="xml-stat">正在载入解析数据</span></p>
+      </div>
+    </div>
+  </header>
+
+  <section class="toolbar card" aria-label="名单检索条件">
+    <div class="name-search">
+      <label for="keyword">名称模糊搜索</label>
+      <textarea id="keyword" rows="4" autocomplete="off" spellcheck="false" placeholder="输入名单名称或 a.k.a. 别名，支持多个关键词（用换行、逗号或空格分隔）"></textarea>
+    </div>
+    <div class="filter-row">
+      <div>
+        <label for="source">来源</label>
+        <select id="source">
+          <option value="all">全部</option>
+          <option value="OFAC SDN Enhanced XML">OFAC SDN Enhanced XML</option>
+          <option value="EU Sanctions List XML">EU Sanctions List XML</option>
+          <option value="UK Sanctions List XML">UK Sanctions List XML</option>
+          <option value="UN Security Council Consolidated List XML">UN Security Council Consolidated List XML</option>
+        </select>
+      </div>
+      <div class="row-actions">
+        <button class="btn primary" id="query-list" type="button">查询</button>
+        <button class="btn" id="cancel-query" type="button">取消</button>
+      </div>
+    </div>
+    <p class="hint">OFAC / EU / UK / UN 制裁名单 XML 已解析为页面数据；CDP 备用下载通道：<a href="http://121.196.200.24:9555" target="_blank" rel="noopener">CDP</a>。本页面仅用于原型验证，不作为合规结论依据。</p>
+  </section>
+
+  <main>
+    <section class="card" aria-label="制裁名单记录">
+      <div class="panel-header">
+        <div>
+          <h2>名单记录</h2>
+          <p id="result-count">共 0 条记录</p>
+        </div>
+        <button class="btn ghost" id="reset-demo" type="button">恢复 XML 数据</button>
+      </div>
+      <div class="list-toolbar" aria-label="列表操作">
+        <div class="table-actions">
+          <button class="btn primary" id="open-create" type="button">新增</button>
+          <button class="btn" id="export-csv" type="button">导出</button>
+        </div>
+        <div class="status-tabs" role="group" aria-label="状态">
+          <button class="status-tab active" data-status="生效" type="button" aria-pressed="true">生效</button>
+          <button class="status-tab" data-status="失效" type="button" aria-pressed="false">失效</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>名称</th><th>来源</th><th>状态</th><th>生效日期</th><th>失效日期</th><th>适用集团</th>
+              <th class="visually-hidden">操作</th>
+            </tr>
+          </thead>
+          <tbody id="list-body"></tbody>
+        </table>
+        <div class="empty" id="list-empty" hidden>没有符合条件的名单记录<br><small>请调整名称、来源或状态。</small></div>
+      </div>
+      <div class="pagination">
+        <span id="page-info">第 1 / 1 页</span>
+        <div class="pager">
+          <button class="btn" id="prev-page" type="button">上一页</button>
+          <button class="btn" id="next-page" type="button">下一页</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="detail-modal">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <header class="modal-header">
+      <div>
+        <h2 id="detail-title">名单详情</h2>
+        <p id="detail-subtitle">主要信息与地址信息</p>
+      </div>
+      <div class="modal-actions">
+        <span id="detail-status"></span>
+        <button class="icon-btn" id="close-detail" type="button" aria-label="关闭详情弹窗">×</button>
+      </div>
+    </header>
+    <div class="modal-body" id="detail-body"></div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="create-modal">
+  <form class="modal" id="create-form" aria-labelledby="create-title">
+    <div class="modal-header">
+      <div>
+        <h2 id="create-title">新增名单记录</h2>
+        <p>原型仅保存到当前浏览器 localStorage。</p>
+      </div>
+      <button class="icon-btn" id="close-create" type="button" aria-label="关闭新增弹窗">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="full"><label for="form-name">名称 *</label><input id="form-name" required placeholder="LIMITED LIABILITY COMPANY RESURS"></div>
+        <div>
+          <label for="form-source">来源 *</label>
+          <select id="form-source" required>
+            <option value="OFAC SDN Enhanced XML">OFAC SDN Enhanced XML</option>
+            <option value="EU Sanctions List XML">EU Sanctions List XML</option>
+            <option value="UK Sanctions List XML">UK Sanctions List XML</option>
+            <option value="UN Security Council Consolidated List XML">UN Security Council Consolidated List XML</option>
+          </select>
+        </div>
+        <div><label for="form-status">状态 *</label><select id="form-status"><option>生效</option><option>失效</option></select></div>
+        <div><label for="form-effective-date">生效日期 *</label><input id="form-effective-date" type="date" required></div>
+        <div><label for="form-expiration-date">失效日期</label><input id="form-expiration-date" type="date"></div>
+        <div class="full">
+          <label>适用集团 *</label>
+          <div class="group-options">
+            <label class="group-option"><input type="checkbox" class="form-group" value="TFL_GROUP" checked>TFL_GROUP</label>
+            <label class="group-option"><input type="checkbox" class="form-group" value="SFT_GROUP" checked>SFT_GROUP</label>
+          </div>
+        </div>
+      </div>
+      <div class="section-divider">地址信息</div>
+      <div id="detail-rows"></div>
+      <div style="padding: 12px 16px;">
+        <button class="btn ghost add-detail" id="add-detail-row" type="button">+ 添加地址信息</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="cancel-create" type="button">取消</button>
+      <button class="btn primary" type="submit">保存记录</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<datalist id="content-types">
+  <option value="country"></option><option value="Registration Number"></option><option value="Tax ID No"></option>
+  <option value="Secondary sanctions risk"></option><option value="a.k.a."></option><option value="address"></option>
+  <option value="city"></option><option value="postalCode"></option>
+</datalist>
+
+<script src="./sdn-data.js"></script>
+
+<script>
+  const storageKey = "sanctions-list-prototype-v6";
+  const sourceUrls = {
+    "OFAC SDN Enhanced XML": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ENHANCED_XML",
+    "EU Sanctions List XML": "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList/content?token=dG9rZW4tMjAxNw",
+    "UK Sanctions List XML": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml",
+    "UN Security Council Consolidated List XML": "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
+  };
+  const sourceShortNames = {
+    "OFAC SDN Enhanced XML": "OFAC",
+    "EU Sanctions List XML": "EU",
+    "UK Sanctions List XML": "UK",
+    "UN Security Council Consolidated List XML": "UN"
+  };
+  const xmlPublishedDate = "2024-02-23";
+  const xmlSnapshotDate = "2026-11-27";
+  const defaultGroups = ["TFL_GROUP", "SFT_GROUP"];
+
+  const fallbackRecords = [{
+    id: "OFAC-47402",
+    name: "LIMITED LIABILITY COMPANY RESURS",
+    source: "OFAC SDN Enhanced XML",
+    sourceUrl: sourceUrls["OFAC SDN Enhanced XML"],
+    status: "生效",
+    effectiveDate: xmlPublishedDate,
+    expirationDate: "",
+    groups: [...defaultGroups],
+    details: [
+      { type: "country", content: "RU" },
+      { type: "Registration Number", content: "1127847473533" },
+      { type: "Tax ID No", content: "7813543768" },
+      { type: "Secondary sanctions risk", content: "See Section 11 of Executive Order 14024." },
+      { type: "a.k.a.", content: "LLC RESOURCE" },
+      { type: "address", content: "Ul. Aerodromnaya D. 6, Lit. B, Pomeshch. 7.2" },
+      { type: "city", content: "Saint Petersburg" },
+      { type: "postalCode", content: "197348" },
+      { type: "address", content: "PR-KT Lenina D. 1, Lit. A" },
+      { type: "address", content: "Izhorskie Zavody Vkhod s Pr. Lenina D. 1" },
+      { type: "address", content: "Cherez Glavnuyu Prokhodnuyu" },
+      { type: "city", content: "Kolpino" },
+      { type: "postalCode", content: "196651" }
+    ]
+  }];
+  const initialRecords = window.SDN_RECORDS?.length ? window.SDN_RECORDS : fallbackRecords;
+
+  const filters = { keyword: document.getElementById("keyword"), source: document.getElementById("source") };
+  const defaultFilters = { keyword: "", source: "all", status: "生效" };
+  const state = { records: loadRecords(), selectedId: null, page: 1, filters: { ...defaultFilters } };
+
+  function loadRecords() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "");
+      return Array.isArray(saved) && saved.length ? saved : structuredClone(initialRecords);
+    } catch {
+      return structuredClone(initialRecords);
+    }
+  }
+  function getSourceUrl(item) {
+    return item.sourceUrl || sourceUrls[item.source] || sourceUrls["OFAC SDN Enhanced XML"];
+  }
+  function saveRecords() { localStorage.setItem(storageKey, JSON.stringify(state.records)); }
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  }
+  function statusClass(status) { return status === "失效" ? "b-green" : "b-red"; }
+  function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function getFilteredRecords() {
+    const keywords = state.filters.keyword.split(/[\n,，;；\s]+/).map(keyword => keyword.trim().toLowerCase()).filter(Boolean);
+    return state.records.filter(item => {
+      const aliases = item.details.filter(detail => detail.type.trim().toLowerCase() === "a.k.a.").map(detail => detail.content);
+      const searchText = [item.name, ...aliases].join("\n").toLowerCase();
+      return keywords.every(keyword => searchText.includes(keyword))
+        && (state.filters.source === "all" || item.source === state.filters.source)
+        && item.status === state.filters.status;
+    });
+  }
+
+  function renderList() {
+    const rows = getFilteredRecords();
+    const pageSize = 15;
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    state.page = Math.min(state.page, totalPages);
+    const pageRows = rows.slice((state.page - 1) * pageSize, state.page * pageSize);
+    const listBody = document.getElementById("list-body");
+    document.getElementById("result-count").textContent = `共 ${rows.length.toLocaleString()} 条记录`;
+    const sourceCounts = window.SANCTIONS_SOURCE_COUNTS || {};
+    const sourceStat = Object.entries(sourceCounts)
+      .map(([source, count]) => `${sourceShortNames[source] || source} ${count.toLocaleString()}`)
+      .join(" · ");
+    document.getElementById("xml-stat").textContent = `${sourceStat || `${state.records.length.toLocaleString()} 条解析记录`}${window.SDN_SNAPSHOT_DATE ? ` · ${window.SDN_SNAPSHOT_DATE}` : ""}`;
+    document.getElementById("list-empty").hidden = rows.length > 0;
+    document.getElementById("page-info").textContent = `第 ${state.page} / ${totalPages} 页`;
+    document.getElementById("prev-page").disabled = state.page <= 1;
+    document.getElementById("next-page").disabled = state.page >= totalPages;
+
+    listBody.innerHTML = pageRows.map(item => `
+      <tr data-id="${escapeHtml(item.id)}" class="${item.id === state.selectedId ? "selected" : ""}">
+        <td class="name-cell"><div class="name">${escapeHtml(item.name)}</div><div class="meta">${escapeHtml(item.id)}</div></td>
+        <td>${escapeHtml(item.source)}</td>
+        <td><span class="badge ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td>
+        <td>${escapeHtml(item.effectiveDate || "—")}</td>
+        <td>${escapeHtml(item.expirationDate || "—")}</td>
+        <td>${escapeHtml(item.groups.join("、"))}</td>
+        <td><div class="row-actions"><button class="btn ghost view-record" type="button">查看</button><button class="btn ghost toggle-status" type="button">${item.status === "生效" ? "失效" : "生效"}</button></div></td>
+      </tr>
+    `).join("");
+
+    listBody.querySelectorAll("tr").forEach(row => row.addEventListener("click", () => openDetailModal(row.dataset.id)));
+    listBody.querySelectorAll(".view-record").forEach(button => {
+      button.addEventListener("click", event => { event.stopPropagation(); openDetailModal(button.closest("tr").dataset.id); });
+    });
+    listBody.querySelectorAll(".toggle-status").forEach(button => {
+      button.addEventListener("click", event => { event.stopPropagation(); toggleStatus(button.closest("tr").dataset.id); });
+    });
+  }
+
+  function renderDetail() {
+    const item = state.records.find(record => record.id === state.selectedId);
+    const detailBody = document.getElementById("detail-body");
+    if (!item) {
+      document.getElementById("detail-modal").classList.remove("open");
+      detailBody.innerHTML = "";
+      return;
+    }
+    document.getElementById("detail-title").textContent = item.name;
+    document.getElementById("detail-subtitle").textContent = `${item.id} · ${item.source}`;
+    document.getElementById("detail-status").innerHTML = `<span class="badge ${statusClass(item.status)}">${escapeHtml(item.status)}</span>`;
+    detailBody.innerHTML = `
+      <section class="detail-section">
+        <div class="section-title"><h3>主要信息</h3></div>
+        <div class="field-grid">
+          <div class="field"><span>名称</span><strong>${escapeHtml(item.name)}</strong></div>
+          <div class="field"><span>来源</span><strong><a href="${escapeHtml(getSourceUrl(item))}" target="_blank" rel="noopener">官方 XML 来源</a></strong></div>
+          <div class="field"><span>状态</span><strong>${escapeHtml(item.status)}</strong></div>
+          <div class="field"><span>生效日期</span><strong>${escapeHtml(item.effectiveDate || "—")}</strong></div>
+          <div class="field"><span>失效日期</span><strong>${escapeHtml(item.expirationDate || "—")}</strong></div>
+          <div class="field"><span>适用集团</span><div class="chips">${item.groups.map(group => `<span class="chip">${escapeHtml(group)}</span>`).join("")}</div></div>
+        </div>
+      </section>
+      <section class="detail-section">
+        <div class="section-title"><h3>地址信息</h3></div>
+        <table><thead><tr><th>内容类型</th><th>内容</th></tr></thead><tbody>
+          ${item.details.map(detail => `<tr><td>${escapeHtml(detail.type)}</td><td>${escapeHtml(detail.content)}</td></tr>`).join("")}
+        </tbody></table>
+      </section>`;
+  }
+
+  function renderAll() {
+    renderList();
+    if (document.getElementById("detail-modal").classList.contains("open")) renderDetail();
+  }
+  function openDetailModal(id) {
+    state.selectedId = id;
+    renderList();
+    renderDetail();
+    document.getElementById("detail-modal").classList.add("open");
+    document.getElementById("close-detail").focus();
+  }
+  function toggleStatus(id) {
+    const item = state.records.find(record => record.id === id);
+    if (!item) return;
+    item.status = item.status === "生效" ? "失效" : "生效";
+    saveRecords();
+    renderAll();
+    showToast(`记录已设为${item.status}`);
+  }
+  function createDetailRow(type = "", content = "") {
+    const row = document.createElement("div");
+    row.className = "detail-row";
+    row.innerHTML = `
+      <div><label class="visually-hidden">内容类型</label><input class="detail-type" list="content-types" placeholder="内容类型" value="${escapeHtml(type)}"></div>
+      <div><label class="visually-hidden">内容</label><input class="detail-content" placeholder="内容" value="${escapeHtml(content)}"></div>
+      <button class="btn remove-detail" type="button">删除</button>`;
+    row.querySelector(".remove-detail").addEventListener("click", () => row.remove());
+    document.getElementById("detail-rows").appendChild(row);
+  }
+  function closeCreateModal() { document.getElementById("create-modal").classList.remove("open"); }
+  function exportCsv() {
+    const headers = ["名称", "来源", "状态", "生效日期", "失效日期", "适用集团", "内容类型", "内容", "来源网址"];
+    const rows = [];
+    const filtered = getFilteredRecords();
+    filtered.forEach(item => {
+      const sourceUrl = getSourceUrl(item);
+      if (!item.details.length) rows.push([item.name, item.source, item.status, item.effectiveDate, item.expirationDate, item.groups.join(" | "), "", "", sourceUrl]);
+      item.details.forEach(detail => rows.push([item.name, item.source, item.status, item.effectiveDate, item.expirationDate, item.groups.join(" | "), detail.type, detail.content, sourceUrl]));
+    });
+    const csv = [headers, ...rows].map(row => row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `sanctions-list-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showToast(`已导出 ${filtered.length.toLocaleString()} 条记录`);
+  }
+  function syncFilterInputs() {
+    filters.keyword.value = state.filters.keyword;
+    filters.source.value = state.filters.source;
+    document.querySelectorAll(".status-tab").forEach(button => {
+      const active = button.dataset.status === state.filters.status;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+  function applyFilters() {
+    state.filters.keyword = filters.keyword.value;
+    state.filters.source = filters.source.value;
+    state.page = 1;
+    renderList();
+  }
+
+  document.getElementById("query-list").addEventListener("click", applyFilters);
+  document.getElementById("cancel-query").addEventListener("click", () => {
+    state.filters = { ...defaultFilters };
+    state.page = 1;
+    syncFilterInputs();
+    renderList();
+  });
+  document.querySelectorAll(".status-tab").forEach(button => {
+    button.addEventListener("click", () => {
+      state.filters.status = button.dataset.status;
+      state.page = 1;
+      syncFilterInputs();
+      renderList();
+    });
+  });
+  document.getElementById("prev-page").addEventListener("click", () => { state.page--; renderList(); });
+  document.getElementById("next-page").addEventListener("click", () => { state.page++; renderList(); });
+  document.getElementById("export-csv").addEventListener("click", exportCsv);
+  document.getElementById("open-create").addEventListener("click", () => {
+    document.getElementById("create-form").reset();
+    document.querySelectorAll(".form-group").forEach(checkbox => { checkbox.checked = true; });
+    document.getElementById("form-effective-date").value = xmlSnapshotDate;
+    document.getElementById("detail-rows").innerHTML = "";
+    createDetailRow();
+    document.getElementById("create-modal").classList.add("open");
+    document.getElementById("form-name").focus();
+  });
+  document.getElementById("close-create").addEventListener("click", closeCreateModal);
+  document.getElementById("cancel-create").addEventListener("click", closeCreateModal);
+  document.getElementById("create-modal").addEventListener("click", event => { if (event.target === event.currentTarget) closeCreateModal(); });
+  document.getElementById("add-detail-row").addEventListener("click", () => createDetailRow());
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    if (document.getElementById("detail-modal").classList.contains("open")) document.getElementById("detail-modal").classList.remove("open");
+    else closeCreateModal();
+  });
+  document.getElementById("close-detail").addEventListener("click", () => document.getElementById("detail-modal").classList.remove("open"));
+  document.getElementById("detail-modal").addEventListener("click", event => { if (event.target === event.currentTarget) event.currentTarget.classList.remove("open"); });
+
+  document.getElementById("create-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const groups = [...document.querySelectorAll(".form-group:checked")].map(checkbox => checkbox.value);
+    if (!groups.length) { showToast("请至少选择一个适用集团"); return; }
+    const details = [...document.querySelectorAll(".detail-row")].map(row => ({
+      content: row.querySelector(".detail-content").value.trim(),
+      type: row.querySelector(".detail-type").value.trim()
+    })).filter(detail => detail.content && detail.type);
+    state.records.unshift({
+      id: `MANUAL-${Date.now()}`,
+      name: document.getElementById("form-name").value.trim(),
+      source: document.getElementById("form-source").value.trim(),
+      sourceUrl: getSourceUrl({ source: document.getElementById("form-source").value }),
+      status: document.getElementById("form-status").value,
+      effectiveDate: document.getElementById("form-effective-date").value,
+      expirationDate: document.getElementById("form-expiration-date").value,
+      groups,
+      details
+    });
+    state.filters.status = state.records[0].status;
+    state.page = 1;
+    saveRecords();
+    syncFilterInputs();
+    closeCreateModal();
+    renderAll();
+    showToast("名单记录已保存");
+  });
+  document.getElementById("reset-demo").addEventListener("click", () => {
+    state.records = structuredClone(initialRecords);
+    state.selectedId = null;
+    state.page = 1;
+    saveRecords();
+    renderAll();
+    showToast("已恢复 XML 解析数据");
+  });
+
+  syncFilterInputs();
+  renderAll();
+</script>
+</body>
+</html>
